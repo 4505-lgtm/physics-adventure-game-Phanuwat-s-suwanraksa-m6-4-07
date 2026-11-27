@@ -1,0 +1,2138 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ผจญภัยฟิสิกส์ (Physics Adventure) - การเคลื่อนที่แนวตรงและกฎของนิวตัน</title>
+  <!-- นำเข้า Google Fonts ภาษาไทยสำหรับแสดงผลสวยงาม (รองรับ Offline Fallback ได้อย่างสมบูรณ์) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    /* ==========================================================================
+       1. CSS VARIABLES & THEME PALETTE
+       ธีม: อวกาศผสมผสานฟาร์มสดใส (Deep Space Blue, Neon Cyan, Energetic Orange)
+       ========================================================================== */
+    :root {
+      --bg-space-dark: #070d1f;
+      --bg-space-mid: #0f1c3f;
+      --bg-panel: #ffffff;
+      --bg-panel-soft: #f0f7ff;
+      --color-cyan: #00e5ff;
+      --color-cyan-dark: #00b8d4;
+      --color-orange: #ff6d00;
+      --color-orange-hover: #ff8f00;
+      --color-green: #00c853;
+      --color-red: #ff1744;
+      --color-yellow: #ffd600;
+      --text-main: #10203a;
+      --text-muted: #526582;
+      --border-radius-lg: 18px;
+      --border-radius-md: 12px;
+      --shadow-card: 0 12px 30px rgba(4, 12, 34, 0.45);
+      --font-heading: 'Kanit', 'Segoe UI', Tahoma, sans-serif;
+      --font-body: 'Sarabun', 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: radial-gradient(circle at top center, var(--bg-space-mid) 0%, var(--bg-space-dark) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      padding: 12px;
+    }
+
+    h1, h2, h3, h4, .font-heading {
+      font-family: var(--font-heading);
+    }
+
+    /* พื้นหลังดาวระยิบระยับ (Decorative Stars) */
+    .stars-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        radial-gradient(2px 2px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 40px 70px, var(--color-cyan), rgba(0,0,0,0)),
+        radial-gradient(1.5px 1.5px at 90px 40px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 160px 120px, var(--color-yellow), rgba(0,0,0,0)),
+        radial-gradient(1.5px 1.5px at 230px 80px, #ffffff, rgba(0,0,0,0));
+      background-repeat: repeat;
+      background-size: 260px 200px;
+      opacity: 0.45;
+    }
+
+    /* ==========================================================================
+       2. LAYOUT CONTAINER & SCREENS
+       ========================================================================== */
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1024px;
+      background: var(--bg-panel);
+      border-radius: var(--border-radius-lg);
+      box-shadow: var(--shadow-card);
+      border: 3px solid rgba(0, 229, 255, 0.45);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      animation: fadeIn 0.35s ease-out;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       3. BUTTONS & UI CONTROLS
+       ========================================================================== */
+    .btn {
+      font-family: var(--font-heading);
+      font-weight: 600;
+      font-size: 1.05rem;
+      padding: 12px 22px;
+      border: none;
+      border-radius: var(--border-radius-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--color-orange) 0%, #ff9100 100%);
+      color: #ffffff;
+      box-shadow: 0 5px 15px rgba(255, 109, 0, 0.4);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #ff8f00 0%, #ffab00 100%);
+      box-shadow: 0 7px 20px rgba(255, 109, 0, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #00b8d4 0%, var(--color-cyan) 100%);
+      color: #05182e;
+      box-shadow: 0 4px 12px rgba(0, 229, 255, 0.35);
+    }
+
+    .btn-cyan:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--bg-space-mid);
+      border: 2px solid #cbd5e1;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      border-color: var(--color-cyan-dark);
+      background: #f0f9ff;
+    }
+
+    .btn-hint {
+      background: #fff8e1;
+      color: #b26a00;
+      border: 2px solid #ffca28;
+    }
+
+    .btn-hint:hover:not(:disabled) {
+      background: #ffecb3;
+    }
+
+    /* ==========================================================================
+       4. START SCREEN (หน้าต้อนรับ)
+       ========================================================================== */
+    .start-header {
+      background: linear-gradient(135deg, #091536 0%, #162e6b 60%, #006064 100%);
+      color: #ffffff;
+      padding: 32px 24px 28px;
+      text-align: center;
+      position: relative;
+      border-bottom: 4px solid var(--color-cyan);
+    }
+
+    .badge-tag {
+      display: inline-block;
+      background: rgba(0, 229, 255, 0.18);
+      border: 1px solid var(--color-cyan);
+      color: var(--color-cyan);
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .game-title {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 700;
+      line-height: 1.15;
+      margin-bottom: 8px;
+      text-shadow: 0 4px 16px rgba(0, 229, 255, 0.4);
+    }
+
+    .game-subtitle {
+      font-size: 1.05rem;
+      color: #cfe8ff;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .start-body {
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .start-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .info-card {
+      background: var(--bg-panel-soft);
+      border-radius: var(--border-radius-md);
+      padding: 18px;
+      border: 1px solid #d5e6fb;
+    }
+
+    .info-card h3 {
+      color: var(--bg-space-mid);
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rules-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 0.96rem;
+      color: #243b55;
+    }
+
+    .rules-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.45;
+    }
+
+    .player-setup {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .input-group label {
+      display: block;
+      font-family: var(--font-heading);
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--bg-space-mid);
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 11px 14px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      font-family: var(--font-body);
+      font-size: 1rem;
+      transition: border-color 0.2s;
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: var(--color-cyan-dark);
+    }
+
+    .stats-mini-bar {
+      display: flex;
+      justify-content: space-between;
+      background: #ffffff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #d5e6fb;
+      font-size: 0.9rem;
+    }
+
+    .start-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    /* ==========================================================================
+       5. GAMEPLAY SCREEN (หน้าจอเล่นเกมหลัก: แบ่งส่วนบนจำลองสถานการณ์ / ส่วนล่างควบคุม)
+       ========================================================================== */
+    .hud-bar {
+      background: var(--bg-space-dark);
+      color: #ffffff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 3px solid var(--color-cyan);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-family: var(--font-heading);
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* แถบพลังงาน HP */
+    .hp-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hp-bar-bg {
+      width: 100px;
+      height: 14px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #475569;
+    }
+
+    .hp-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff1744, #00e676);
+      transition: width 0.4s ease;
+    }
+
+    /* ตัวจับเวลา Timer */
+    .timer-pill {
+      background: rgba(255, 109, 0, 0.2);
+      border-color: var(--color-orange);
+      color: #ffd180;
+      font-weight: 700;
+      min-width: 90px;
+      justify-content: center;
+    }
+
+    .timer-pill.danger {
+      background: rgba(255, 23, 68, 0.35);
+      border-color: var(--color-red);
+      color: #ff8a80;
+      animation: pulse 0.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    /* ส่วนบน: ฉากจำลองการเคลื่อนที่แนวตรง (Simulation Canvas) */
+    .simulation-stage {
+      position: relative;
+      width: 100%;
+      height: 240px;
+      background: #0b193d;
+      overflow: hidden;
+      border-bottom: 3px solid #cbd5e1;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* แถบแสดงตัวแปรสดขณะจำลอง (Telemetry Overlay) */
+    .telemetry-overlay {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .telemetry-box {
+      background: rgba(7, 13, 31, 0.84);
+      backdrop-filter: blur(4px);
+      color: #ffffff;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      font-family: var(--font-heading);
+      font-size: 0.85rem;
+      display: flex;
+      gap: 12px;
+    }
+
+    .telemetry-val {
+      color: var(--color-cyan);
+      font-weight: 700;
+    }
+
+    /* ส่วนล่าง: แผงโจทย์และแผงควบคุมการคำนวณ (Control Panel) */
+    .control-panel {
+      padding: 18px 22px 22px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .question-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .concept-tag {
+      background: #e0f7fa;
+      color: #006064;
+      font-family: var(--font-heading);
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .problem-box {
+      background: #f8fafc;
+      border-left: 5px solid var(--color-orange);
+      padding: 14px 16px;
+      border-radius: 0 12px 12px 0;
+      font-size: 1.05rem;
+      line-height: 1.55;
+      color: #0f172a;
+      box-shadow: inset 0 0 0 1px #e2e8f0;
+    }
+
+    /* ชิปแสดงค่าตัวแปรที่โจทย์กำหนด (Given Variables) */
+    .variables-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .var-chip {
+      background: #ffffff;
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-family: var(--font-heading);
+      font-size: 0.9rem;
+      color: #1e293b;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .var-chip.target {
+      background: #fff3e0;
+      border-color: var(--color-orange);
+      color: #e65100;
+      font-weight: 700;
+    }
+
+    /* กล่องคำใบ้สูตร (Hint Box) */
+    .hint-box {
+      display: none;
+      background: #fffbeb;
+      border: 1.5px dashed #f59e0b;
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #78350f;
+      font-size: 0.95rem;
+    }
+
+    .hint-box.visible {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    /* โซนป้อนคำตอบ / ตัวเลือก */
+    .answer-zone {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--bg-panel-soft);
+      padding: 14px 16px;
+      border-radius: var(--border-radius-md);
+      border: 1px solid #cce3fd;
+    }
+
+    .numeric-input-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .numeric-input-group label {
+      font-family: var(--font-heading);
+      font-weight: 600;
+      font-size: 1.05rem;
+      color: var(--bg-space-mid);
+      white-space: nowrap;
+    }
+
+    .answer-input {
+      width: 140px;
+      padding: 10px 12px;
+      font-size: 1.15rem;
+      font-family: var(--font-heading);
+      font-weight: 700;
+      text-align: center;
+      border: 2.5px solid var(--color-cyan-dark);
+      border-radius: 10px;
+      background: #ffffff;
+      color: var(--bg-space-dark);
+    }
+
+    .answer-input:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.35);
+    }
+
+    .unit-label {
+      font-family: var(--font-heading);
+      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    /* ปุ่มตัวเลือกสำหรับโจทย์กฎของนิวตัน (Multiple Choice) */
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+
+    .choice-btn {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 11px 14px;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--color-cyan-dark);
+      background: #f0f9ff;
+    }
+
+    .choice-btn.selected {
+      border-color: var(--color-orange);
+      background: #fff3e0;
+      color: #bf360c;
+      box-shadow: 0 0 0 2px rgba(255, 109, 0, 0.25);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+
+    /* ==========================================================================
+       6. FEEDBACK MODAL (หน้าต่างแสดงวิธีทำและเฉลยละเอียดทันที)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 11, 28, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 560px;
+      border-radius: var(--border-radius-lg);
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      border: 3px solid var(--color-cyan);
+    }
+
+    .modal-header {
+      padding: 18px 22px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-header.correct {
+      background: linear-gradient(135deg, #00897b, #00c853);
+    }
+
+    .modal-header.wrong {
+      background: linear-gradient(135deg, #c62828, #ff1744);
+    }
+
+    .modal-body {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    .solution-box {
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 0.98rem;
+      line-height: 1.65;
+      border-left: 4px solid var(--bg-space-mid);
+    }
+
+    .modal-footer {
+      padding: 14px 22px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* ==========================================================================
+       7. SUMMARY & ANALYTICS DASHBOARD SCREEN (หน้าสรุปผลการเรียนรู้รายบุคคล)
+       ========================================================================== */
+    .summary-header {
+      background: linear-gradient(135deg, #091536 0%, #1b3b82 100%);
+      color: #ffffff;
+      padding: 26px 24px;
+      text-align: center;
+      border-bottom: 4px solid var(--color-orange);
+    }
+
+    .stars-display {
+      font-size: 2.3rem;
+      margin: 8px 0;
+      letter-spacing: 6px;
+    }
+
+    .badge-earned {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 214, 0, 0.18);
+      border: 1.5px solid var(--color-yellow);
+      color: var(--color-yellow);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-family: var(--font-heading);
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .dashboard-grid {
+      padding: 20px 22px 10px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 700px) {
+      .dashboard-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .kpi-card {
+      background: var(--bg-panel-soft);
+      border: 1px solid #cce3fd;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .kpi-value {
+      font-family: var(--font-heading);
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--bg-space-mid);
+    }
+
+    .kpi-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .analytics-section {
+      padding: 10px 22px 22px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .analytics-section {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .analytics-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .analytics-card h4 {
+      color: var(--bg-space-mid);
+      margin-bottom: 10px;
+      font-size: 1.05rem;
+    }
+
+    .skill-bar-row {
+      margin-bottom: 10px;
+    }
+
+    .skill-bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .skill-track {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .skill-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--color-cyan-dark), var(--color-cyan));
+      border-radius: 999px;
+    }
+
+    .recommendation-box {
+      background: #fff8e1;
+      border-left: 4px solid var(--color-orange);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.94rem;
+      line-height: 1.55;
+      color: #4a2c00;
+    }
+
+    .summary-footer {
+      padding: 0 22px 24px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Formula Reference Sheet Modal */
+    .formula-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    .formula-table th, .formula-table td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    .formula-table th {
+      background: var(--bg-space-mid);
+      color: #ffffff;
+      font-family: var(--font-heading);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="stars-bg"></div>
+
+  <div class="app-container">
+    <!-- ======================================================================
+         SCREEN 1: หน้าต้อนรับ (START SCREEN)
+         ====================================================================== -->
+    <section id="startScreen" class="screen active">
+      <div class="start-header">
+        <div class="badge-tag">🚀 วิทยาศาสตร์และเทคโนโลยี • ฟิสิกส์ ม.ปลาย (ม.4 - ม.6)</div>
+        <h1 class="game-title">ผจญภัยฟิสิกส์ (Physics Adventure)</h1>
+        <p class="game-subtitle">ภารกิจขับยานสำรวจฟาร์มอวกาศ ฝ่าด่านการเคลื่อนที่แนวตรง (u, v, a, t, s) และกฎการเคลื่อนที่ของนิวตันทั้ง 3 ข้อ</p>
+      </div>
+
+      <div class="start-body">
+        <!-- กล่องกติกาและวิธีเล่น -->
+        <div class="info-card">
+          <h3>📘 ภารกิจและกติกาการเล่น</h3>
+          <ul class="rules-list">
+            <li><span>🎯</span><span><strong>เป้าหมาย:</strong> พิชิตภารกิจทั้ง <strong>3 ด่าน (รวม 9 สถานการณ์)</strong> และทำคะแนนรวมให้ได้ <strong>ไม่ต่ำกว่า 80%</strong> เพื่อคว้าเหรียญทองและตราประทับนักฟิสิกส์</span></li>
+            <li><span>⏱️</span><span><strong>จับเวลาท้าทาย:</strong> แต่ละด่านมีเวลาวิเคราะห์โจทย์ <strong>20 - 30 วินาที</strong> ยิ่งตอบแม่นยำยิ่งได้คะแนนเต็ม</span></li>
+            <li><span>🔋</span><span><strong>พลังงานยาน (HP):</strong> เริ่มต้น 100 หน่วย หากคำนวณพลาดหรือหมดเวลา พลังงานจะลดลง 20 หน่วย (หากเหลือ 0 ภารกิจจะล้มเหลว)</span></li>
+            <li><span>💡</span><span><strong>ตัวช่วยคำใบ้ (Hint):</strong> กดดูสูตรฟิสิกส์ที่เกี่ยวข้องได้ทุกเมื่อ (หักคะแนนข้อนั้น 5 คะแนน) และมีเฉลยละเอียดทุกข้อ</span></li>
+          </ul>
+        </div>
+
+        <!-- กล่องตั้งค่าผู้เล่นและเริ่มเกม -->
+        <div class="player-setup">
+          <div class="info-card" style="display:flex; flex-direction:column; gap:12px;">
+            <h3>🧑‍🚀 ข้อมูลนักสำรวจ</h3>
+            <div class="input-group">
+              <label for="playerNameInput">ชื่อผู้เล่น / นักเรียน:</label>
+              <input type="text" id="playerNameInput" class="input-field" placeholder="กรอกชื่อของคุณ (เช่น น้องนิวตัน)" maxlength="30" />
+            </div>
+
+            <div class="stats-mini-bar">
+              <span>🏆 สถิติสูงสุด (High Score): <strong id="bestScoreDisplay">0%</strong></span>
+              <span>🪙 เหรียญสะสม: <strong id="totalCoinsDisplay">0</strong></span>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="toggleSoundBtn" class="btn btn-outline" style="flex:1; padding:9px 12px; font-size:0.92rem;">
+                🔊 เสียงประกอบ: เปิด
+              </button>
+              <button type="button" id="openFormulaBtn" class="btn btn-outline" style="flex:1; padding:9px 12px; font-size:0.92rem;">
+                📐 คลังสูตรฟิสิกส์
+              </button>
+            </div>
+          </div>
+
+          <button type="button" id="startGameBtn" class="btn btn-primary" style="width:100%; font-size:1.2rem; padding:15px;">
+            🚀 เริ่มภารกิจผจญภัยฟิสิกส์
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SCREEN 2: หน้าจอเล่นเกมหลัก (GAMEPLAY SCREEN)
+         ====================================================================== -->
+    <section id="gameScreen" class="screen">
+      <!-- แถบสถานะด้านบน (HUD) -->
+      <div class="hud-bar">
+        <div class="hud-group">
+          <div class="hud-pill" id="stageBadge">ด่านที่ 1/3 • ข้อ 1/3</div>
+          <div class="hud-pill">⭐ คะแนน: <span id="scoreDisplay">0%</span></div>
+          <div class="hud-pill">🪙 <span id="coinDisplay">0</span></div>
+        </div>
+
+        <div class="hud-group">
+          <div class="hud-pill hp-wrapper">
+            <span>🔋 HP:</span>
+            <div class="hp-bar-bg">
+              <div class="hp-bar-fill" id="hpBarFill"></div>
+            </div>
+            <span id="hpText">100</span>
+          </div>
+          <div class="hud-pill timer-pill" id="timerPill">⏱️ <span id="timerText">25</span>s</div>
+          <button type="button" id="hudSoundBtn" class="btn btn-outline" style="padding:5px 10px; font-size:0.85rem;" title="เปิด/ปิดเสียง">🔊</button>
+        </div>
+      </div>
+
+      <!-- ส่วนบน: ฉากจำลองการเคลื่อนที่แนวตรง (Interactive Physics Canvas) -->
+      <div class="simulation-stage">
+        <canvas id="simCanvas"></canvas>
+        <div class="telemetry-overlay">
+          <div class="telemetry-box">
+            <span>📍 ระยะทาง (s): <span class="telemetry-val" id="telDist">0.0 m</span></span>
+            <span>⚡ ความเร็ว (v): <span class="telemetry-val" id="telVel">0.0 m/s</span></span>
+            <span>⏱️ เวลา (t): <span class="telemetry-val" id="telTime">0.0 s</span></span>
+          </div>
+          <div class="telemetry-box" id="stageEnvLabel">
+            🌱 ด่านที่ 1: ฟาร์มพลังงานแสงอาทิตย์ (ความเร็วคงตัว & ความเร่ง)
+          </div>
+        </div>
+      </div>
+
+      <!-- ส่วนล่าง: แผงโจทย์และแผงควบคุมการคำนวณ -->
+      <div class="control-panel">
+        <div class="question-header">
+          <span class="concept-tag" id="conceptTag">เรื่อง: การเคลื่อนที่แนวตรงด้วยความเร่งคงตัว</span>
+          <span style="font-size:0.88rem; color:var(--text-muted);" id="playerTagDisplay">นักสำรวจ: ผู้เล่น</span>
+        </div>
+
+        <div class="problem-box">
+          <div id="questionText">กำลังโหลดโจทย์สถานการณ์...</div>
+          <div class="variables-strip" id="variablesStrip">
+            <!-- ชิปแสดงค่า u, v, a, t, s จะถูกสร้างอัตโนมัติจาก JS -->
+          </div>
+        </div>
+
+        <!-- กล่องแสดงคำใบ้สูตร -->
+        <div class="hint-box" id="hintBox">
+          <strong>💡 คำใบ้สูตรฟิสิกส์:</strong> <span id="hintText"></span>
+        </div>
+
+        <!-- โซนป้อนคำตอบ (รองรับทั้งป้อนตัวเลข และเลือกช้อยส์กฎของนิวตัน) -->
+        <div class="answer-zone">
+          <!-- แบบป้อนตัวเลข (Numeric Input) -->
+          <div class="numeric-input-group" id="numericZone">
+            <label for="answerInput" id="targetVarLabel">ป้อนค่าคำตอบ:</label>
+            <input type="number" step="any" id="answerInput" class="answer-input" placeholder="?" autocomplete="off" />
+            <span class="unit-label" id="unitLabel">m/s</span>
+          </div>
+
+          <!-- แบบเลือกคำตอบ (Multiple Choice สำหรับกฎของนิวตัน) -->
+          <div class="choices-grid" id="choicesZone" style="display:none;"></div>
+
+          <!-- ปุ่มควบคุม -->
+          <div class="action-buttons">
+            <button type="button" id="hintBtn" class="btn btn-hint">
+              💡 คำใบ้ (-5%)
+            </button>
+            <button type="button" id="startSimBtn" class="btn btn-primary">
+              ▶️ เริ่มเคลื่อนที่ (Start)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SCREEN 3: หน้าสรุปผล & DASHBOARD วิเคราะห์ผลการเรียนรู้รายบุคคล
+         ====================================================================== -->
+    <section id="summaryScreen" class="screen">
+      <div class="summary-header">
+        <div class="badge-tag" id="resultStatusTag">ภารกิจเสร็จสิ้น</div>
+        <h2 class="game-title" id="resultTitle" style="font-size:2.1rem;">ยอดเยี่ยมมาก! พิชิตภารกิจฟิสิกส์สำเร็จ</h2>
+        <div class="stars-display" id="starsDisplay">⭐⭐⭐</div>
+        <div class="badge-earned" id="badgeEarnedDisplay">🏅 ตราประทับ: สุดยอดวิศวกรอวกาศ</div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="dashboard-grid">
+        <div class="kpi-card">
+          <div class="kpi-value" id="finalScoreVal">0%</div>
+          <div class="kpi-label">คะแนนรวมสุทธิ (เกณฑ์ผ่าน 80%)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value" id="accuracyVal">0%</div>
+          <div class="kpi-label">อัตราความแม่นยำ (Accuracy)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value" id="coinsEarnedVal">0</div>
+          <div class="kpi-label">เหรียญทองที่ได้รับ</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value" id="finalHpVal">100</div>
+          <div class="kpi-label">พลังงานยานคงเหลือ (HP)</div>
+        </div>
+      </div>
+
+      <!-- วิเคราะห์รายหัวข้อ & ข้อเสนอแนะรายบุคคล -->
+      <div class="analytics-section">
+        <div class="analytics-card">
+          <h4>📊 วิเคราะห์ความเชี่ยวชาญรายหัวข้อการเรียนรู้</h4>
+          <div id="topicBreakdownContainer">
+            <!-- แถบความก้าวหน้ารายหัวข้อถูกสร้างโดย JS -->
+          </div>
+        </div>
+
+        <div class="analytics-card">
+          <h4>🎓 ข้อเสนอแนะทางการเรียนรู้รายบุคคล (Personalized Feedback)</h4>
+          <div class="recommendation-box" id="personalRecommendation">
+            กำลังประมวลผลผลการเรียนรู้...
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-footer">
+        <button type="button" id="restartGameBtn" class="btn btn-primary">
+          🔄 เล่นภารกิจอีกครั้ง
+        </button>
+        <button type="button" id="backToHomeBtn" class="btn btn-outline">
+          🏠 กลับหน้าหลัก
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 1: หน้าต่างเฉลยละเอียดและวิธีทำทันทีหลังตอบ (REAL-TIME FEEDBACK)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="feedbackModal">
+    <div class="modal-card">
+      <div class="modal-header correct" id="feedbackHeader">
+        <span style="font-size:1.8rem;" id="feedbackIcon">✅</span>
+        <div>
+          <h3 id="feedbackTitle" style="font-size:1.25rem;">คำนวณถูกต้อง! ยานผ่านอุปสรรคสำเร็จ</h3>
+          <p id="feedbackSubtitle" style="font-size:0.9rem; opacity:0.92;">ได้รับพลังงานและเหรียญรางวัล</p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div style="font-weight:600; color:var(--bg-space-mid);" id="userAnswerSummary"></div>
+        <div class="solution-box" id="detailedSolutionText">
+          <!-- วิธีทำและสูตรคำนวณอย่างละเอียด -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="nextQuestionBtn" class="btn btn-cyan">
+          ด่านถัดไป ➡️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: คลังสูตรฟิสิกส์พื้นฐาน (FORMULA SHEET)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="formulaModal">
+    <div class="modal-card">
+      <div class="modal-header" style="background: var(--bg-space-mid);">
+        <span style="font-size:1.6rem;">📐</span>
+        <div>
+          <h3 style="font-size:1.2rem;">คลังสูตรฟิสิกส์ ม.ปลาย (การเคลื่อนที่แนวตรง & นิวตัน)</h3>
+          <p style="font-size:0.85rem; color:#cbd5e1;">ทบทวนตัวแปรก่อนออกเดินทาง</p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <table class="formula-table">
+          <thead>
+            <tr>
+              <th>หัวข้อ</th>
+              <th>สมการ / หลักการสำคัญ</th>
+              <th>ตัวแปรที่ไม่มี</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>ความเร็วคงตัว</td>
+              <td><strong>v = s / t</strong> หรือ <strong>s = vt</strong></td>
+              <td>a = 0</td>
+            </tr>
+            <tr>
+              <td>การเคลื่อนที่แนวตรง (1)</td>
+              <td><strong>v = u + at</strong></td>
+              <td>ไม่มี s</td>
+            </tr>
+            <tr>
+              <td>การเคลื่อนที่แนวตรง (2)</td>
+              <td><strong>s = ut + ½at²</strong></td>
+              <td>ไม่มี v</td>
+            </tr>
+            <tr>
+              <td>การเคลื่อนที่แนวตรง (3)</td>
+              <td><strong>v² = u² + 2as</strong></td>
+              <td>ไม่มี t</td>
+            </tr>
+            <tr>
+              <td>การเคลื่อนที่แนวตรง (4)</td>
+              <td><strong>s = ((u + v) / 2) × t</strong></td>
+              <td>ไม่มี a</td>
+            </tr>
+            <tr>
+              <td>กฎของนิวตันข้อ 1-3</td>
+              <td>ข้อ 1: <strong>ΣF = 0</strong> (เฉื่อย)<br>ข้อ 2: <strong>ΣF = ma</strong><br>ข้อ 3: <strong>F_กิริยา = -F_ปฏิกิริยา</strong></td>
+              <td>มวล m (kg), แรง F (N)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="closeFormulaBtn" class="btn btn-primary">เข้าใจแล้ว ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       JAVASCRIPT: GAME ENGINE, PHYSICS SIMULATION, AUDIO & QUESTION BANK
+       ออกแบบโครงสร้างโค้ดให้ครูผู้สอนแก้ไขเพิ่มโจทย์ใน QUESTION_BANK ได้ง่าย
+       ======================================================================== -->
+  <script>
+    /**
+     * =========================================================================
+     * ส่วนที่ 1: คลังโจทย์สถานการณ์ (QUESTION_BANK)
+     * ครูผู้สอนสามารถแก้ไขข้อความโจทย์ ค่าตัวแปร คำตอบ และคำอธิบายได้ที่นี่โดยตรง
+     * แบ่งเป็น 3 ด่าน (Stage 1, Stage 2, Stage 3) ด่านละ 3 ข้อ รวม 9 ข้อ
+     * =========================================================================
+     */
+    const QUESTION_BANK = [
+      // -------------------- ด่านที่ 1: ฟาร์มพลังงานแสงอาทิตย์ (ความเร็ว & ความเร่งพื้นฐาน) --------------------
+      {
+        id: "S1Q1",
+        stage: 1,
+        stageName: "🌱 ด่านที่ 1: ฟาร์มพลังงานแสงอาทิตย์",
+        topicKey: "linear_basic",
+        topicLabel: "การเคลื่อนที่แนวตรง (ความเร็วคงตัว)",
+        timeLimit: 25,
+        type: "numeric",
+        question: "รถเก็บเกี่ยวพลังงานแสงอาทิตย์แล่นบนรางตรงในฟาร์มอวกาศด้วยอัตราเร็วคงตัว 15 m/s เป็นเวลา 12 วินาที เพื่อส่งผลผลิตไปยังสถานีแปรรูป รถคันนี้เคลื่อนที่ได้ระยะทางกี่เมตร?",
+        givenVars: [
+          { symbol: "u = v", value: "15 m/s" },
+          { symbol: "a", value: "0 m/s²" },
+          { symbol: "t", value: "12 s" },
+          { symbol: "s", value: "? (ต้องการหา)", isTarget: true }
+        ],
+        targetLabel: "ระยะทาง (s):",
+        unit: "m",
+        answer: 180,
+        tolerance: 0.1,
+        hint: "เมื่อความเร็วคงตัว (a = 0) ใช้สูตร s = v × t",
+        solution: "<strong>วิธีทำ:</strong><br>โจทย์กำหนดความเร็วคงตัว v = 15 m/s และเวลา t = 12 s<br>จากสูตร <strong>s = v × t</strong><br>แทนค่า: s = 15 × 12 = <strong>180 เมตร (m)</strong>",
+        simParams: { u: 15, v: 15, a: 0, t: 12, s: 180, theme: "farm" }
+      },
+      {
+        id: "S1Q2",
+        stage: 1,
+        stageName: "🌱 ด่านที่ 1: ฟาร์มพลังงานแสงอาทิตย์",
+        topicKey: "linear_accel",
+        topicLabel: "การเคลื่อนที่แนวตรง (ความเร่งคงตัว)",
+        timeLimit: 25,
+        type: "numeric",
+        question: "ยานขนส่งเมล็ดพันธุ์เริ่มเคลื่อนที่จากจุดหยุดนิ่ง (u = 0) ด้วยความเร่งคงตัว 4 m/s² เป็นเวลา 6 วินาที ยานจะมีความเร็วปลายเท่าใด?",
+        givenVars: [
+          { symbol: "u", value: "0 m/s" },
+          { symbol: "a", value: "4 m/s²" },
+          { symbol: "t", value: "6 s" },
+          { symbol: "v", value: "? (ต้องการหา)", isTarget: true }
+        ],
+        targetLabel: "ความเร็วปลาย (v):",
+        unit: "m/s",
+        answer: 24,
+        tolerance: 0.1,
+        hint: "โจทย์ไม่บอกระยะทาง s ให้ใช้สูตร v = u + at",
+        solution: "<strong>วิธีทำ:</strong><br>โจทย์กำหนด u = 0 m/s, a = 4 m/s², t = 6 s<br>จากสูตร <strong>v = u + at</strong><br>แทนค่า: v = 0 + (4 × 6) = <strong>24 m/s</strong>",
+        simParams: { u: 0, v: 24, a: 4, t: 6, s: 72, theme: "farm" }
+      },
+      {
+        id: "S1Q3",
+        stage: 1,
+        stageName: "🌱 ด่านที่ 1: ฟาร์มพลังงานแสงอาทิตย์",
+        topicKey: "linear_accel",
+        topicLabel: "การเคลื่อนที่แนวตรง (ระยะทางเมื่อมีความเร่ง)",
+        timeLimit: 30,
+        type: "numeric",
+        question: "รถแทรกเตอร์ไอพ่นวิ่งด้วยความเร็วต้น 10 m/s จากนั้นเร่งเครื่องด้วยความเร่ง 2 m/s² เป็นเวลา 5 วินาที เพื่อข้ามสะพานพลังงาน รถเคลื่อนที่ได้ระยะทางกี่เมตร?",
+        givenVars: [
+          { symbol: "u", value: "10 m/s" },
+          { symbol: "a", value: "2 m/s²" },
+          { symbol: "t", value: "5 s" },
+          { symbol: "s", value: "? (ต้องการหา)", isTarget: true }
+        ],
+        targetLabel: "ระยะทาง (s):",
+        unit: "m",
+        answer: 75,
+        tolerance: 0.1,
+        hint: "โจทย์ไม่บอกความเร็วปลาย v ให้ใช้สูตร s = ut + ½at²",
+        solution: "<strong>วิธีทำ:</strong><br>โจทย์กำหนด u = 10 m/s, a = 2 m/s², t = 5 s<br>จากสูตร <strong>s = ut + ½at²</strong><br>แทนค่า: s = (10 × 5) + ½(2)(5²) = 50 + 25 = <strong>75 เมตร (m)</strong>",
+        simParams: { u: 10, v: 20, a: 2, t: 5, s: 75, theme: "farm" }
+      },
+
+      // -------------------- ด่านที่ 2: หุบเขาแรงโน้มถ่วง (สมการการเคลื่อนที่ขั้นสูง & ความหน่วง) --------------------
+      {
+        id: "S2Q1",
+        stage: 2,
+        stageName: "☄️ ด่านที่ 2: หุบเขาแรงโน้มถ่วง",
+        topicKey: "linear_accel",
+        topicLabel: "การเคลื่อนที่แนวตรง (ไม่ทราบเวลา t)",
+        timeLimit: 30,
+        type: "numeric",
+        question: "ยานสำรวจเคลื่อนที่ผ่านช่องแคบด้วยความเร็วต้น 6 m/s เร่งเครื่องด้วยความเร่ง 4 m/s² เป็นระยะทาง 8 เมตร ยานจะมีความเร็วปลายกี่ m/s?",
+        givenVars: [
+          { symbol: "u", value: "6 m/s" },
+          { symbol: "a", value: "4 m/s²" },
+          { symbol: "s", value: "8 m" },
+          { symbol: "v", value: "? (ต้องการหา)", isTarget: true }
+        ],
+        targetLabel: "ความเร็วปลาย (v):",
+        unit: "m/s",
+        answer: 10,
+        tolerance: 0.1,
+        hint: "โจทย์ไม่บอกเวลา t ให้ใช้สูตร v² = u² + 2as",
+        solution: "<strong>วิธีทำ:</strong><br>โจทย์กำหนด u = 6 m/s, a = 4 m/s², s = 8 m<br>จากสูตร <strong>v² = u² + 2as</strong><br>แทนค่า: v² = 6² + 2(4)(8) = 36 + 64 = 100<br>ถอดรากที่สอง: v = √100 = <strong>10 m/s</strong>",
+        simParams: { u: 6, v: 10, a: 4, t: 1, s: 8, theme: "canyon" }
+      },
+      {
+        id: "S2Q2",
+        stage: 2,
+        stageName: "☄️ ด่านที่ 2: หุบเขาแรงโน้มถ่วง",
+        topicKey: "linear_decel",
+        topicLabel: "การเคลื่อนที่แนวตรง (ความหน่วง / การเบรก)",
+        timeLimit: 30,
+        type: "numeric",
+        question: "ยานอวกาศกำลังแล่นด้วยความเร็ว 30 m/s นักบินกดระบบเบรกต้านแรงโน้มถ่วงทำให้เกิดความหน่วง 5 m/s² (a = -5 m/s²) ยานจะใช้เวลากี่วินาทีจึงจะหยุดนิ่ง (v = 0)?",
+        givenVars: [
+          { symbol: "u", value: "30 m/s" },
+          { symbol: "v", value: "0 m/s (หยุดนิ่ง)" },
+          { symbol: "a", value: "-5 m/s²" },
+          { symbol: "t", value: "? (ต้องการหา)", isTarget: true }
+        ],
+        targetLabel: "เวลาที่ใช้ (t):",
+        unit: "s",
+        answer: 6,
+        tolerance: 0.1,
+        hint: "ใช้สูตร v = u + at โดยแทนค่าความหน่วง a = -5 m/s² และ v = 0",
+        solution: "<strong>วิธีทำ:</strong><br>โจทย์กำหนด u = 30 m/s, v = 0 m/s, a = -5 m/s²<br>จากสูตร <strong>v = u + at</strong><br>แทนค่า: 0 = 30 + (-5)t → 5t = 30<br>ดังนั้น t = 30 / 5 = <strong>6 วินาที (s)</strong>",
+        simParams: { u: 30, v: 0, a: -5, t: 6, s: 90, theme: "canyon" }
+      },
+      {
+        id: "S2Q3",
+        stage: 2,
+        stageName: "☄️ ด่านที่ 2: หุบเขาแรงโน้มถ่วง",
+        topicKey: "linear_basic",
+        topicLabel: "การเคลื่อนที่แนวตรง (ความเร็วเฉลี่ย)",
+        timeLimit: 25,
+        type: "numeric",
+        question: "กระสวยลำเลียงเพิ่มความเร็วอย่างสม่ำเสมอจาก 8 m/s เป็น 22 m/s ภายในเวลา 4 วินาที กระสวยเคลื่อนที่ได้ระยะทางกี่เมตร?",
+        givenVars: [
+          { symbol: "u", value: "8 m/s" },
+          { symbol: "v", value: "22 m/s" },
+          { symbol: "t", value: "4 s" },
+          { symbol: "s", value: "? (ต้องการหา)", isTarget: true }
+        ],
+        targetLabel: "ระยะทาง (s):",
+        unit: "m",
+        answer: 60,
+        tolerance: 0.1,
+        hint: "โจทย์ไม่บอกความเร่ง a ให้ใช้สูตร s = ((u + v) / 2) × t",
+        solution: "<strong>วิธีทำ:</strong><br>โจทย์กำหนด u = 8 m/s, v = 22 m/s, t = 4 s<br>จากสูตร <strong>s = ((u + v) / 2) × t</strong><br>แทนค่า: s = ((8 + 22) / 2) × 4 = 15 × 4 = <strong>60 เมตร (m)</strong>",
+        simParams: { u: 8, v: 22, a: 3.5, t: 4, s: 60, theme: "canyon" }
+      },
+
+      // -------------------- ด่านที่ 3: สถานีอวกาศนิวตัน (กฎการเคลื่อนที่ข้อที่ 1-3 ของนิวตัน) --------------------
+      {
+        id: "S3Q1",
+        stage: 3,
+        stageName: "🛸 ด่านที่ 3: สถานีอวกาศนิวตัน",
+        topicKey: "newton_law1",
+        topicLabel: "กฎการเคลื่อนที่ข้อที่ 1 ของนิวตัน (กฎความเฉื่อย)",
+        timeLimit: 20,
+        type: "choice",
+        question: "ในอวกาศที่ปราศจากแรงเสียดทานและแรงโน้มถ่วง เมื่อยานดับเครื่องยนต์ (แรงลัพธ์ ΣF = 0) ยานยังคงเคลื่อนที่ต่อไปเป็นเส้นตรงด้วยความเร็วคงตัว ปรากฏการณ์นี้สอดคล้องกับกฎข้อใดของนิวตัน?",
+        givenVars: [
+          { symbol: "ΣF", value: "0 N" },
+          { symbol: "a", value: "0 m/s²" },
+          { symbol: "สถานะ", value: "v คงตัว" }
+        ],
+        choices: [
+          "กฎข้อที่ 1 ของนิวตัน (วัตถุรักษาสภาพการเคลื่อนที่เดิมเมื่อ ΣF = 0)",
+          "กฎข้อที่ 2 ของนิวตัน (ความเร่งแปรผันตามแรงลัพธ์ ΣF = ma)",
+          "กฎข้อที่ 3 ของนิวตัน (แรงกิริยาเท่ากับแรงปฏิกิริยา)",
+          "กฎแรงดึงดูดระหว่างมวลของนิวตัน"
+        ],
+        answerIndex: 0,
+        hint: "นึกถึง 'กฎความเฉื่อย' เมื่อไม่มีแรงภายนอกมากระทำ วัตถุจะรักษาสภาพหยุดนิ่งหรือเคลื่อนที่ด้วยความเร็วคงตัว",
+        solution: "<strong>เฉลยและคำอธิบาย:</strong><br>สอดคล้องกับ <strong>กฎการเคลื่อนที่ข้อที่ 1 ของนิวตัน (กฎความเฉื่อย)</strong> ที่ระบุว่า 'วัตถุจะรักษาสภาพหยุดนิ่ง หรือเคลื่อนที่ด้วยความเร็วคงตัวในแนวเส้นตรง ตราบเท่าที่แรงลัพธ์ที่กระทำต่อวัตถุมีค่าเป็นศูนย์ (ΣF = 0)'",
+        simParams: { u: 18, v: 18, a: 0, t: 5, s: 90, theme: "space" }
+      },
+      {
+        id: "S3Q2",
+        stage: 3,
+        stageName: "🛸 ด่านที่ 3: สถานีอวกาศนิวตัน",
+        topicKey: "newton_law2",
+        topicLabel: "กฎการเคลื่อนที่ข้อที่ 2 ของนิวตัน (ΣF = ma)",
+        timeLimit: 30,
+        type: "numeric",
+        question: "ยานกู้ภัยมวล 500 kg เดินเครื่องยนต์สร้างแรงขับเคลื่อนลัพธ์ 2,000 N บนรางไร้แรงเสียดทาน ยานจะเคลื่อนที่ด้วยความเร่งกี่ m/s²?",
+        givenVars: [
+          { symbol: "m", value: "500 kg" },
+          { symbol: "ΣF", value: "2,000 N" },
+          { symbol: "a", value: "? (ต้องการหา)", isTarget: true }
+        ],
+        targetLabel: "ความเร่ง (a):",
+        unit: "m/s²",
+        answer: 4,
+        tolerance: 0.1,
+        hint: "ใช้กฎข้อที่ 2 ของนิวตัน: ΣF = m × a ดังนั้น a = ΣF / m",
+        solution: "<strong>วิธีทำ:</strong><br>โจทย์กำหนดมวล m = 500 kg และแรงลัพธ์ ΣF = 2,000 N<br>จากกฎข้อที่ 2 ของนิวตัน <strong>ΣF = ma</strong><br>แทนค่า: 2,000 = 500 × a → a = 2,000 / 500 = <strong>4 m/s²</strong>",
+        simParams: { u: 0, v: 20, a: 4, t: 5, s: 50, theme: "space" }
+      },
+      {
+        id: "S3Q3",
+        stage: 3,
+        stageName: "🛸 ด่านที่ 3: สถานีอวกาศนิวตัน",
+        topicKey: "newton_law3",
+        topicLabel: "กฎการเคลื่อนที่ข้อที่ 3 ของนิวตัน (Action = Reaction)",
+        timeLimit: 25,
+        type: "choice",
+        question: "จรวดขับดันพ่นแก๊สร้อนพุ่งลงด้านล่างด้วยแรง 50,000 นิวตัน ทำให้ตัวยานพุ่งทะยานขึ้นสู่อวกาศด้านบนด้วยแรงขนาดเท่าใด และมีทิศทางใด?",
+        givenVars: [
+          { symbol: "F_กิริยา", value: "50,000 N (ทิศลง)" },
+          { symbol: "F_ปฏิกิริยา", value: "? (ทิศทางตรงข้าม)", isTarget: true }
+        ],
+        choices: [
+          "50,000 นิวตัน ในทิศทางพุ่งขึ้น (ตรงข้ามกับแก๊ส)",
+          "25,000 นิวตัน ในทิศทางพุ่งขึ้น",
+          "50,000 นิวตัน ในทิศทางพุ่งลงตามแก๊ส",
+          "0 นิวตัน เพราะแรงหักล้างกันหมด"
+        ],
+        answerIndex: 0,
+        hint: "กฎข้อที่ 3 ของนิวตัน: ทุกแรงกิริยา ย่อมมีแรงปฏิกิริยาที่มีขนาดเท่ากัน แต่มีทิศทางตรงกันข้ามเสมอ (และกระทำกับวัตถุคนละก้อน)",
+        solution: "<strong>เฉลยและคำอธิบาย:</strong><br>ตาม <strong>กฎการเคลื่อนที่ข้อที่ 3 ของนิวตัน</strong> แรงกิริยา (จรวดดันแก๊สลง 50,000 N) จะเกิดแรงปฏิกิริยา (แก๊สดันจรวดขึ้น) ที่มี <strong>ขนาดเท่ากันคือ 50,000 นิวตัน แต่มีทิศทางตรงกันข้าม (พุ่งขึ้น)</strong>",
+        simParams: { u: 5, v: 25, a: 5, t: 4, s: 60, theme: "space" }
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * ส่วนที่ 2: ระบบเสียงสังเคราะห์แบบ Offline (Web Audio API Sound Synthesizer)
+     * ทำงานได้ทันทีโดยไม่ต้องพึ่งพาไฟล์เสียงภายนอกหรืออินเทอร์เน็ต
+     * =========================================================================
+     */
+    class SoundEngine {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type, duration, delay = 0, vol = 0.15) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(this.ctx.currentTime + delay);
+        osc.stop(this.ctx.currentTime + delay + duration);
+      }
+
+      playClick() {
+        this.playTone(520, "sine", 0.08, 0, 0.12);
+      }
+
+      playEngineStart() {
+        this.playTone(180, "sawtooth", 0.25, 0, 0.1);
+        this.playTone(260, "triangle", 0.35, 0.15, 0.12);
+      }
+
+      playSuccess() {
+        this.playTone(523.25, "triangle", 0.15, 0, 0.18);     // C5
+        this.playTone(659.25, "triangle", 0.15, 0.12, 0.18);  // E5
+        this.playTone(783.99, "triangle", 0.3, 0.24, 0.2);    // G5
+      }
+
+      playError() {
+        this.playTone(240, "sawtooth", 0.22, 0, 0.15);
+        this.playTone(170, "sawtooth", 0.32, 0.18, 0.15);
+      }
+
+      playVictory() {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((n, idx) => {
+          this.playTone(n, "triangle", 0.25, idx * 0.14, 0.2);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /**
+     * =========================================================================
+     * ส่วนที่ 3: ระบบจำลองภาพเคลื่อนไหวบน Canvas (Physics Simulation Renderer)
+     * วาดฉากฟาร์มอวกาศ เส้นสเกลบอกระยะทาง และยานพาหนะเคลื่อนที่ตามสมการฟิสิกส์จริง
+     * =========================================================================
+     */
+    class PhysicsSimulator {
+      constructor(canvasId) {
+        this.canvas = document.getElementById(canvasId);
+        this.ctx = this.canvas.getContext("2d");
+        this.vehicleX = 60;
+        this.animating = false;
+        this.theme = "farm";
+        this.scaleMax = 100;
+        this.resize();
+        window.addEventListener("resize", () => this.resize());
+      }
+
+      resize() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.canvas.width = rect.width || 800;
+        this.canvas.height = rect.height || 240;
+        this.drawStaticScene(0);
+      }
+
+      resetForQuestion(q) {
+        this.animating = false;
+        this.theme = q.simParams.theme || "farm";
+        this.scaleMax = Math.max(20, q.simParams.s || 100);
+        this.vehicleX = 70;
+        this.updateTelemetry(0, q.simParams.u, 0);
+        this.drawStaticScene(0);
+      }
+
+      updateTelemetry(dist, vel, time) {
+        document.getElementById("telDist").textContent = `${dist.toFixed(1)} m`;
+        document.getElementById("telVel").textContent = `${vel.toFixed(1)} m/s`;
+        document.getElementById("telTime").textContent = `${time.toFixed(1)} s`;
+      }
+
+      // ฟังก์ชันวาดฉากหลัง พื้นถนน สเกลระยะทาง และยานอวกาศ
+      drawStaticScene(progressRatio, isErrorCrash = false) {
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, w, h);
+
+        // 1. ท้องฟ้าตามธีมด่าน
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+        if (this.theme === "farm") {
+          skyGrad.addColorStop(0, "#0b1e4d");
+          skyGrad.addColorStop(1, "#00838f");
+        } else if (this.theme === "canyon") {
+          skyGrad.addColorStop(0, "#1a0b36");
+          skyGrad.addColorStop(1, "#bf360c");
+        } else {
+          skyGrad.addColorStop(0, "#040814");
+          skyGrad.addColorStop(1, "#102a5c");
+        }
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // วาดดาวเคราะห์และดวงดาวประกอบฉาก
+        ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+        for (let i = 0; i < 18; i++) {
+          const sx = (i * 97) % w;
+          const sy = (i * 43) % (h * 0.5);
+          ctx.beginPath();
+          ctx.arc(sx, sy, (i % 2) + 1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // ดวงอาทิตย์พลังงาน / ดาวเคราะห์
+        ctx.beginPath();
+        ctx.arc(w - 90, 58, 24, 0, Math.PI * 2);
+        ctx.fillStyle = this.theme === "canyon" ? "#ff6d00" : "#ffd600";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // 2. พื้นฟาร์ม / พื้นดาวเคราะห์ด้านล่าง
+        const groundY = h * 0.65;
+        ctx.fillStyle = this.theme === "farm" ? "#2e7d32" : (this.theme === "canyon" ? "#4e342e" : "#1e293b");
+        ctx.fillRect(0, groundY, w, h - groundY);
+
+        // กังหันลมพลังงานฟาร์ม (ตกแต่งให้เข้ากับธีม Bright Farm + Space)
+        if (this.theme === "farm") {
+          this.drawWindmill(ctx, 180, groundY);
+          this.drawWindmill(ctx, w - 210, groundY);
+        }
+
+        // 3. รางวิ่งและเส้นสเกลระยะทาง (Distance Scale Ruler)
+        const trackY = groundY + 18;
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, trackY - 6, w, 24);
+
+        // เส้นประนีออนบนราง
+        ctx.strokeStyle = "#00e5ff";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([14, 10]);
+        ctx.beginPath();
+        ctx.moveTo(0, trackY + 6);
+        ctx.lineTo(w, trackY + 6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // สเกลตัวเลขระยะทาง 0m -> Max m
+        const startX = 70;
+        const endX = w - 85;
+        const span = endX - startX;
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "600 12px Kanit, sans-serif";
+        ctx.textAlign = "center";
+
+        for (let step = 0; step <= 5; step++) {
+          const ratio = step / 5;
+          const tickX = startX + span * ratio;
+          const distLabel = Math.round(this.scaleMax * ratio);
+
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(tickX, trackY + 18);
+          ctx.lineTo(tickX, trackY + 26);
+          ctx.stroke();
+
+          ctx.fillText(`${distLabel}m`, tickX, trackY + 39);
+        }
+
+        // ธงเส้นชัย (Finish Gate)
+        ctx.fillStyle = "#ff6d00";
+        ctx.fillRect(endX, trackY - 36, 4, 36);
+        ctx.beginPath();
+        ctx.moveTo(endX + 4, trackY - 36);
+        ctx.lineTo(endX + 26, trackY - 27);
+        ctx.lineTo(endX + 4, trackY - 18);
+        ctx.closePath();
+        ctx.fill();
+
+        // 4. คำนวณตำแหน่งยานพาหนะปัจจุบัน
+        const clampedRatio = Math.max(0, Math.min(1.08, progressRatio));
+        const currentX = startX + span * clampedRatio;
+        this.drawRoverVehicle(ctx, currentX, trackY - 4, this.animating, isErrorCrash);
+      }
+
+      drawWindmill(ctx, x, groundY) {
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x, groundY);
+        ctx.lineTo(x, groundY - 42);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#00e5ff";
+        ctx.lineWidth = 2;
+        for (let a = 0; a < 3; a++) {
+          const angle = (a * Math.PI * 2) / 3;
+          ctx.beginPath();
+          ctx.moveTo(x, groundY - 42);
+          ctx.lineTo(x + Math.cos(angle) * 16, groundY - 42 + Math.sin(angle) * 16);
+          ctx.stroke();
+        }
+      }
+
+      drawRoverVehicle(ctx, x, y, hasFlame, isCrash) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        // เปลวไฟไอพ่นด้านหลังขณะเคลื่อนที่
+        if (hasFlame) {
+          ctx.fillStyle = isCrash ? "#ff1744" : "#ff9100";
+          ctx.beginPath();
+          ctx.moveTo(-26, -10);
+          ctx.lineTo(-46 - Math.random() * 12, -16);
+          ctx.lineTo(-26, -22);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // ตัวถังยานสำรวจ Modern Flat Vector
+        ctx.fillStyle = isCrash ? "#ff1744" : "#ff6d00";
+        ctx.beginPath();
+        ctx.roundRect(-26, -28, 52, 20, 8);
+        ctx.fill();
+
+        // ห้องโดยสารกระจกสีฟ้านีออน
+        ctx.fillStyle = "#00e5ff";
+        ctx.beginPath();
+        ctx.roundRect(-10, -38, 28, 14, [10, 10, 2, 2]);
+        ctx.fill();
+
+        // ล้อยาน 2 ล้อ
+        ctx.fillStyle = "#0f172a";
+        ctx.strokeStyle = "#00e5ff";
+        ctx.lineWidth = 2;
+        [-14, 14].forEach(wx => {
+          ctx.beginPath();
+          ctx.arc(wx, -6, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        ctx.restore();
+      }
+
+      // เล่นแอนิเมชันการเคลื่อนที่จริงตามสมการจลนศาสตร์ s = ut + 0.5*a*t^2
+      runAnimation(q, isCorrect, onComplete) {
+        this.animating = true;
+        const durationMs = 1500;
+        const startTime = performance.now();
+        const sim = q.simParams;
+        const targetRatio = isCorrect ? 1.0 : 0.52;
+
+        const step = (now) => {
+          const elapsed = now - startTime;
+          const p = Math.min(1, elapsed / durationMs);
+
+          // คำนวณตัวแปรระหว่างเคลื่อนที่
+          const curT = sim.t * p;
+          const curV = sim.u + sim.a * curT;
+          const curS = Math.max(0, sim.u * curT + 0.5 * sim.a * curT * curT);
+
+          // ปรับเส้นโค้งความเร่งบนหน้าจอให้เห็นความแตกต่างของความเร็ว
+          let visualProgress = p * targetRatio;
+          if (sim.a > 0) visualProgress = (p * p) * targetRatio;
+          else if (sim.a < 0) visualProgress = (1 - Math.pow(1 - p, 2)) * targetRatio;
+
+          this.updateTelemetry(curS, Math.max(0, curV), curT);
+          this.drawStaticScene(visualProgress, !isCorrect && p > 0.85);
+
+          if (p < 1) {
+            requestAnimationFrame(step);
+          } else {
+            this.animating = false;
+            this.drawStaticScene(targetRatio, !isCorrect);
+            if (onComplete) onComplete();
+          }
+        };
+
+        requestAnimationFrame(step);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * ส่วนที่ 4: ตัวควบคุมเกมหลัก (GAME STATE & CONTROLLER)
+     * =========================================================================
+     */
+    const GameApp = {
+      playerName: "นักสำรวจอวกาศ",
+      currentIndex: 0,
+      hp: 100,
+      rawScore: 0,
+      maxPossibleScore: QUESTION_BANK.length * 100,
+      coins: 0,
+      hintUsedThisQuestion: false,
+      selectedChoiceIndex: null,
+      timerInterval: null,
+      timeLeft: 25,
+      isLocked: false,
+      resultsLog: [],
+      simulator: null,
+
+      init() {
+        this.simulator = new PhysicsSimulator("simCanvas");
+        this.loadSavedProgress();
+        this.bindEvents();
+      },
+
+      loadSavedProgress() {
+        const bestScore = localStorage.getItem("physics_adv_best_score") || "0";
+        const savedCoins = localStorage.getItem("physics_adv_total_coins") || "0";
+        const savedName = localStorage.getItem("physics_adv_player_name") || "";
+
+        document.getElementById("bestScoreDisplay").textContent = `${bestScore}%`;
+        document.getElementById("totalCoinsDisplay").textContent = savedCoins;
+        if (savedName) {
+          document.getElementById("playerNameInput").value = savedName;
+        }
+      },
+
+      bindEvents() {
+        // หน้าแรก
+        document.getElementById("startGameBtn").addEventListener("click", () => {
+          sound.playClick();
+          this.startNewGame();
+        });
+
+        document.getElementById("toggleSoundBtn").addEventListener("click", () => this.toggleSound());
+        document.getElementById("hudSoundBtn").addEventListener("click", () => this.toggleSound());
+
+        document.getElementById("openFormulaBtn").addEventListener("click", () => {
+          sound.playClick();
+          document.getElementById("formulaModal").classList.add("active");
+        });
+
+        document.getElementById("closeFormulaBtn").addEventListener("click", () => {
+          sound.playClick();
+          document.getElementById("formulaModal").classList.remove("active");
+        });
+
+        // หน้าเล่นเกม
+        document.getElementById("hintBtn").addEventListener("click", () => this.useHint());
+        document.getElementById("startSimBtn").addEventListener("click", () => this.submitAnswer());
+
+        document.getElementById("answerInput").addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !this.isLocked) {
+            this.submitAnswer();
+          }
+        });
+
+        // หน้าต่างเฉลย
+        document.getElementById("nextQuestionBtn").addEventListener("click", () => {
+          sound.playClick();
+          document.getElementById("feedbackModal").classList.remove("active");
+          this.advanceNext();
+        });
+
+        // หน้าสรุปผล
+        document.getElementById("restartGameBtn").addEventListener("click", () => {
+          sound.playClick();
+          this.startNewGame();
+        });
+
+        document.getElementById("backToHomeBtn").addEventListener("click", () => {
+          sound.playClick();
+          this.loadSavedProgress();
+          this.switchScreen("startScreen");
+        });
+      },
+
+      toggleSound() {
+        sound.enabled = !sound.enabled;
+        const text = sound.enabled ? "🔊 เสียงประกอบ: เปิด" : "🔇 เสียงประกอบ: ปิด";
+        document.getElementById("toggleSoundBtn").textContent = text;
+        document.getElementById("hudSoundBtn").textContent = sound.enabled ? "🔊" : "🔇";
+        if (sound.enabled) sound.playClick();
+      },
+
+      switchScreen(screenId) {
+        document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+        document.getElementById(screenId).classList.add("active");
+      },
+
+      startNewGame() {
+        const nameInput = document.getElementById("playerNameInput").value.trim();
+        this.playerName = nameInput || "นักสำรวจฟิสิกส์";
+        localStorage.setItem("physics_adv_player_name", this.playerName);
+
+        this.currentIndex = 0;
+        this.hp = 100;
+        this.rawScore = 0;
+        this.coins = 0;
+        this.resultsLog = [];
+
+        document.getElementById("playerTagDisplay").textContent = `นักสำรวจ: ${this.playerName}`;
+        this.switchScreen("gameScreen");
+        this.simulator.resize();
+        this.loadQuestion();
+      },
+
+      loadQuestion() {
+        clearInterval(this.timerInterval);
+        this.isLocked = false;
+        this.hintUsedThisQuestion = false;
+        this.selectedChoiceIndex = null;
+
+        const q = QUESTION_BANK[this.currentIndex];
+        const stageQuestionNum = (this.currentIndex % 3) + 1;
+
+        // อัปเดต HUD
+        document.getElementById("stageBadge").textContent = `ด่านที่ ${q.stage}/3 • ข้อ ${stageQuestionNum}/3`;
+        document.getElementById("stageEnvLabel").textContent = q.stageName;
+        document.getElementById("conceptTag").textContent = `หัวข้อ: ${q.topicLabel}`;
+        document.getElementById("questionText").textContent = q.question;
+        this.updateHudStats();
+
+        // สร้างชิปตัวแปร (u, v, a, t, s)
+        const strip = document.getElementById("variablesStrip");
+        strip.innerHTML = "";
+        q.givenVars.forEach(item => {
+          const chip = document.createElement("span");
+          chip.className = `var-chip ${item.isTarget ? "target" : ""}`;
+          chip.innerHTML = `<strong>${item.symbol}</strong> = ${item.value}`;
+          strip.appendChild(chip);
+        });
+
+        // รีเซ็ตกล่องคำใบ้
+        const hintBox = document.getElementById("hintBox");
+        hintBox.classList.remove("visible");
+        document.getElementById("hintText").textContent = q.hint;
+        document.getElementById("hintBtn").disabled = false;
+        document.getElementById("startSimBtn").disabled = false;
+
+        // สลับโหมดช่องคำตอบตามประเภทโจทย์ (Numeric vs Choice)
+        const numericZone = document.getElementById("numericZone");
+        const choicesZone = document.getElementById("choicesZone");
+
+        if (q.type === "numeric") {
+          numericZone.style.display = "flex";
+          choicesZone.style.display = "none";
+          document.getElementById("targetVarLabel").textContent = q.targetLabel;
+          document.getElementById("unitLabel").textContent = q.unit;
+          const ansInput = document.getElementById("answerInput");
+          ansInput.value = "";
+          ansInput.disabled = false;
+          setTimeout(() => ansInput.focus(), 100);
+        } else {
+          numericZone.style.display = "none";
+          choicesZone.style.display = "grid";
+          choicesZone.innerHTML = "";
+          q.choices.forEach((choiceText, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "choice-btn";
+            btn.textContent = `${["ก.", "ข.", "ค.", "ง."][idx]} ${choiceText}`;
+            btn.addEventListener("click", () => {
+              if (this.isLocked) return;
+              sound.playClick();
+              document.querySelectorAll(".choice-btn").forEach(b => b.classList.remove("selected"));
+              btn.classList.add("selected");
+              this.selectedChoiceIndex = idx;
+            });
+            choicesZone.appendChild(btn);
+          });
+        }
+
+        // รีเซ็ตยานในฉากจำลอง
+        this.simulator.resetForQuestion(q);
+
+        // เริ่มนับถอยหลังเวลา
+        this.timeLeft = q.timeLimit;
+        this.updateTimerDisplay();
+        this.timerInterval = setInterval(() => {
+          this.timeLeft--;
+          this.updateTimerDisplay();
+          if (this.timeLeft <= 0) {
+            clearInterval(this.timerInterval);
+            this.handleTimeout();
+          }
+        }, 1000);
+      },
+
+      updateTimerDisplay() {
+        const timerText = document.getElementById("timerText");
+        const timerPill = document.getElementById("timerPill");
+        timerText.textContent = this.timeLeft;
+        if (this.timeLeft <= 6) {
+          timerPill.classList.add("danger");
+        } else {
+          timerPill.classList.remove("danger");
+        }
+      },
+
+      updateHudStats() {
+        const pct = Math.round((this.rawScore / this.maxPossibleScore) * 100);
+        document.getElementById("scoreDisplay").textContent = `${pct}%`;
+        document.getElementById("coinDisplay").textContent = this.coins;
+        document.getElementById("hpText").textContent = this.hp;
+        document.getElementById("hpBarFill").style.width = `${this.hp}%`;
+      },
+
+      useHint() {
+        if (this.isLocked || this.hintUsedThisQuestion) return;
+        sound.playClick();
+        this.hintUsedThisQuestion = true;
+        document.getElementById("hintBox").classList.add("visible");
+        document.getElementById("hintBtn").disabled = true;
+      },
+
+      handleTimeout() {
+        if (this.isLocked) return;
+        this.isLocked = true;
+        const q = QUESTION_BANK[this.currentIndex];
+        this.evaluateResult(q, false, "หมดเวลาการคำนวณ!");
+      },
+
+      submitAnswer() {
+        if (this.isLocked) return;
+        const q = QUESTION_BANK[this.currentIndex];
+        let isCorrect = false;
+        let userAnswerDisplay = "";
+
+        if (q.type === "numeric") {
+          const rawVal = document.getElementById("answerInput").value.trim();
+          if (rawVal === "" || isNaN(Number(rawVal))) {
+            document.getElementById("answerInput").focus();
+            return;
+          }
+          const numVal = Number(rawVal);
+          userAnswerDisplay = `${numVal} ${q.unit}`;
+          isCorrect = Math.abs(numVal - q.answer) <= q.tolerance;
+        } else {
+          if (this.selectedChoiceIndex === null) {
+            alert("กรุณาเลือกคำตอบ ก. ข. ค. หรือ ง. ก่อนกดเริ่มเคลื่อนที่");
+            return;
+          }
+          userAnswerDisplay = q.choices[this.selectedChoiceIndex];
+          isCorrect = this.selectedChoiceIndex === q.answerIndex;
+        }
+
+        clearInterval(this.timerInterval);
+        this.isLocked = true;
+        document.getElementById("startSimBtn").disabled = true;
+        document.getElementById("hintBtn").disabled = true;
+
+        this.evaluateResult(q, isCorrect, userAnswerDisplay);
+      },
+
+      evaluateResult(q, isCorrect, userAnswerDisplay) {
+        sound.playEngineStart();
+
+        // คำนวณคะแนนและพลังงาน
+        let earnedPoints = 0;
+        if (isCorrect) {
+          // คะแนนเต็ม 100 ต่อข้อ (หัก 45 คะแนนหากใช้คำใบ้ เพื่อให้คิดเป็น ~5% ของคะแนนรวมทั้งหมด)
+          earnedPoints = this.hintUsedThisQuestion ? 55 : 100;
+          this.rawScore += earnedPoints;
+          this.coins += this.hintUsedThisQuestion ? 10 : 20;
+        } else {
+          this.hp = Math.max(0, this.hp - 20);
+        }
+
+        // บันทึกประวัติเพื่อนำไปวิเคราะห์บน Dashboard ท้ายเกม
+        this.resultsLog.push({
+          questionId: q.id,
+          topicKey: q.topicKey,
+          topicLabel: q.topicLabel,
+          isCorrect: isCorrect,
+          usedHint: this.hintUsedThisQuestion
+        });
+
+        this.updateHudStats();
+
+        // สั่งให้ยานจำลองวิ่งบน Canvas ก่อนแสดงเฉลยละเอียด
+        this.simulator.runAnimation(q, isCorrect, () => {
+          if (isCorrect) {
+            sound.playSuccess();
+          } else {
+            sound.playError();
+          }
+          this.showFeedbackModal(q, isCorrect, userAnswerDisplay, earnedPoints);
+        });
+      },
+
+      showFeedbackModal(q, isCorrect, userAnswerDisplay, earnedPoints) {
+        const header = document.getElementById("feedbackHeader");
+        const icon = document.getElementById("feedbackIcon");
+        const title = document.getElementById("feedbackTitle");
+        const subtitle = document.getElementById("feedbackSubtitle");
+        const userSummary = document.getElementById("userAnswerSummary");
+        const solutionText = document.getElementById("detailedSolutionText");
+        const nextBtn = document.getElementById("nextQuestionBtn");
+
+        header.className = `modal-header ${isCorrect ? "correct" : "wrong"}`;
+        if (isCorrect) {
+          icon.textContent = "✅";
+          title.textContent = "ยอดเยี่ยม! ยานเคลื่อนที่ผ่านด่านสำเร็จ";
+          subtitle.textContent = `ได้รับคะแนน +${earnedPoints} แต้ม และเหรียญพลังงาน`;
+        } else {
+          icon.textContent = "❌";
+          title.textContent = "คำนวณคลาดเคลื่อน! พลังงานยานลดลง 20 HP";
+          subtitle.textContent = "ศึกษาวีธีทำด้านล่างเพื่อเตรียมพร้อมในข้อถัดไป";
+        }
+
+        const correctDisplay = q.type === "numeric" ? `${q.answer} ${q.unit}` : q.choices[q.answerIndex];
+        userSummary.innerHTML = `คำตอบของคุณ: <span style="color:${isCorrect ? '#00897b' : '#d32f2f'}">${userAnswerDisplay}</span> | คำตอบที่ถูกต้อง: <span style="color:#006064">${correctDisplay}</span>`;
+        solutionText.innerHTML = q.solution;
+
+        if (this.hp <= 0) {
+          nextBtn.textContent = "ดูสรุปผลการเรียนรู้ 📊";
+        } else if (this.currentIndex >= QUESTION_BANK.length - 1) {
+          nextBtn.textContent = "สรุปภารกิจทั้งหมด 🏆";
+        } else {
+          nextBtn.textContent = "ไปข้อถัดไป ➡️";
+        }
+
+        document.getElementById("feedbackModal").classList.add("active");
+      },
+
+      advanceNext() {
+        if (this.hp <= 0 || this.currentIndex >= QUESTION_BANK.length - 1) {
+          this.finishGame();
+        } else {
+          this.currentIndex++;
+          this.loadQuestion();
+        }
+      },
+
+      finishGame() {
+        clearInterval(this.timerInterval);
+        const finalPercent = Math.round((this.rawScore / this.maxPossibleScore) * 100);
+        const correctCount = this.resultsLog.filter(r => r.isCorrect).length;
+        const accuracyPercent = Math.round((correctCount / QUESTION_BANK.length) * 100);
+        const isWin = this.hp > 0 && finalPercent >= 80;
+
+        if (isWin) {
+          sound.playVictory();
+        } else {
+          sound.playError();
+        }
+
+        // บันทึกสถิติสูงสุดลง LocalStorage
+        const prevBest = Number(localStorage.getItem("physics_adv_best_score") || 0);
+        if (finalPercent > prevBest) {
+          localStorage.setItem("physics_adv_best_score", String(finalPercent));
+        }
+        const prevCoins = Number(localStorage.getItem("physics_adv_total_coins") || 0);
+        localStorage.setItem("physics_adv_total_coins", String(prevCoins + this.coins));
+
+        // อัปเดตหน้า Summary Dashboard
+        document.getElementById("resultStatusTag").textContent = isWin
+          ? "🎉 MISSION ACCOMPLISHED (ผ่านเกณฑ์ 80%)"
+          : "⚠️ MISSION INCOMPLETE (ยังไม่ผ่านเกณฑ์ 80%)";
+
+        document.getElementById("resultTitle").textContent = isWin
+          ? `ยินดีด้วย ${this.playerName}! คุณพิชิตภารกิจฟิสิกส์สำเร็จ`
+          : `สู้ต่อไป ${this.playerName}! ลองทบทวนสูตรแล้วลุยใหม่อีกครั้ง`;
+
+        // ดาวรางวัลและตราประทับ
+        let stars = "⭐";
+        let badge = "🔰 ตราประทับ: นักสำรวจฝึกหัด";
+        if (finalPercent >= 90 && this.hp > 0) {
+          stars = "⭐⭐⭐";
+          badge = "🏆 ตราประทับ: ปรมาจารย์ฟิสิกส์อวกาศ (Master Physicist)";
+        } else if (finalPercent >= 80 && this.hp > 0) {
+          stars = "⭐⭐";
+          badge = "🥇 ตราประทับ: วิศวกรการเคลื่อนที่ระดับเหรียญทอง";
+        } else if (finalPercent >= 50) {
+          stars = "⭐";
+          badge = "🚀 ตราประทับ: นักบินอวกาศผู้มุ่งมั่น";
+        }
+
+        document.getElementById("starsDisplay").textContent = stars;
+        document.getElementById("badgeEarnedDisplay").textContent = badge;
+        document.getElementById("finalScoreVal").textContent = `${finalPercent}%`;
+        document.getElementById("accuracyVal").textContent = `${accuracyPercent}%`;
+        document.getElementById("coinsEarnedVal").textContent = `+${this.coins}`;
+        document.getElementById("finalHpVal").textContent = `${this.hp}`;
+
+        this.renderTopicAnalytics();
+        this.switchScreen("summaryScreen");
+      },
+
+      renderTopicAnalytics() {
+        // จัดกลุ่มคะแนนตามหัวข้อการเรียนรู้
+        const groups = {
+          "การเคลื่อนที่ด้วยความเร็วคงตัว & เฉลี่ย": ["linear_basic"],
+          "การเคลื่อนที่ด้วยความเร่งและความหน่วง": ["linear_accel", "linear_decel"],
+          "กฎการเคลื่อนที่ข้อที่ 1 - 3 ของนิวตัน": ["newton_law1", "newton_law2", "newton_law3"]
+        };
+
+        const container = document.getElementById("topicBreakdownContainer");
+        container.innerHTML = "";
+        const weakTopics = [];
+
+        Object.entries(groups).forEach(([groupName, keys]) => {
+          const items = this.resultsLog.filter(r => keys.includes(r.topicKey));
+          const total = items.length || 1;
+          const right = items.filter(r => r.isCorrect).length;
+          const pct = Math.round((right / total) * 100);
+
+          if (pct < 80) {
+            weakTopics.push(groupName);
+          }
+
+          const row = document.createElement("div");
+          row.className = "skill-bar-row";
+          row.innerHTML = `
+            <div class="skill-bar-header">
+              <span>${groupName}</span>
+              <span>${right}/${items.length} ข้อ (${pct}%)</span>
+            </div>
+            <div class="skill-track">
+              <div class="skill-fill" style="width:${pct}%; background:${pct >= 80 ? '#00c853' : '#ff6d00'}"></div>
+            </div>
+          `;
+          container.appendChild(row);
+        });
+
+        // สร้างข้อเสนอแนะรายบุคคล
+        const recBox = document.getElementById("personalRecommendation");
+        if (weakTopics.length === 0) {
+          recBox.innerHTML = `
+            <strong>🌟 ยอดเยี่ยมไร้ที่ติ!</strong> คุณสามารถวิเคราะห์ตัวแปรการเคลื่อนที่แนวตรง (u, v, a, t, s) และประยุกต์ใช้กฎการเคลื่อนที่ของนิวตันทั้ง 3 ข้อได้อย่างแม่นยำ พร้อมสำหรับการเรียนรู้เรื่อง <em>งานและพลังงาน</em> หรือ <em>การเคลื่อนที่วิถีโค้ง (Projectile)</em> ในขั้นต่อไป!
+          `;
+        } else {
+          recBox.innerHTML = `
+            <strong>📌 จุดที่ควรทบทวนเพิ่มเติม:</strong><br>
+            • หัวข้อที่ควรฝึกฝนเพิ่มคือ <strong>${weakTopics.join(" และ ")}</strong><br>
+            • <strong>เทคนิคแนะนำ:</strong> ก่อนเริ่มคำนวณ ให้เขียนลิสต์ตัวแปรที่โจทย์บอก 3 ตัว และตัวแปรที่ต้องการหา 1 ตัว จากนั้นสังเกตว่า <em>"ตัวแปรใดที่โจทย์ไม่ได้กล่าวถึง"</em> เพื่อเลือกสูตรการเคลื่อนที่แนวตรงได้ตรงจุดในทันที
+          `;
+        }
+      }
+    };
+
+    // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จสมบูรณ์
+    window.addEventListener("DOMContentLoaded", () => {
+      GameApp.init();
+    });
+  </script>
+</body>
+</html>
